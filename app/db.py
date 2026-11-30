@@ -34,7 +34,9 @@ class UserRow(Base):
 
 def create_db_engine(url: str) -> Engine:
     # pool_pre_ping checks a connection is alive before using it.
-    return create_engine(url, pool_pre_ping=True)
+    # connect_timeout: give up after 5 seconds instead of hanging when Postgres is down,
+    # so /ready can answer "not ready" quickly.
+    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
 
 
 def create_session_factory(engine: Engine) -> sessionmaker:
