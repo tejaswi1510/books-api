@@ -1,8 +1,9 @@
 """Application settings, loaded from environment variables / .env (12-factor style)."""
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -16,7 +17,8 @@ class Settings(BaseSettings):
         "Built with a layered structure (routes -> services -> repositories) so the "
         "CSV store can later be swapped for a real database."
     )
-    environment: str = "development"
+    # Which deployment this is. "production" turns on stricter startup checks (see below).
+    environment: Literal["development", "staging", "production"] = "development"
     log_level: str = "INFO"
     log_format: str = "text"  # "text" (readable in the terminal) or "json" (for CloudWatch)
     api_v1_prefix: str = "/api/v1"
@@ -25,6 +27,17 @@ class Settings(BaseSettings):
     database_url: str | None = None
     # Comma-separated list of valid API keys (several allow key rotation).
     api_keys: SecretStr | None = None
+
+    # --- CORS (which websites may call this API from a browser) ---
+    # Comma-separated list of exact origins, e.g. "https://app.example.com,http://localhost:5173".
+    # An origin is scheme + host + port. Never use "*" in production.
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    # Only needed if the front end sends cookies. Our JWT travels in a header, so keep False.
+    cors_allow_credentials: bool = False
+    cors_allow_methods: str = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+    cors_allow_headers: str = "Authorization,Content-Type,X-API-Key,X-Request-ID"
+    # Response headers the browser's JavaScript is allowed to read.
+    cors_expose_headers: str = "X-Request-ID,Retry-After"
 
     # --- JWT login ---
     # Generate with: python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -50,6 +63,52 @@ class Settings(BaseSettings):
     # Global spend guard shared by ALL clients (default: 200 requests per day)
     ai_global_rate_limit_requests: int = 200
     ai_global_rate_limit_window_seconds: int = 86400
+
+    @staticmethod
+    def _split(value: str) -> list[str]:
+        return [item.strip() for item in value.split(",") if item.strip()]
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return self._split(self.cors_origins)
+
+    @property
+    def cors_method_list(self) -> list[str]:
+        return self._split(self.cors_allow_methods)
+
+    @property
+    def cors_header_list(self) -> list[str]:
+        return self._split(self.cors_allow_headers)
+
+    @property
+    def cors_expose_header_list(self) -> list[str]:
+        return self._split(self.cors_expose_headers)
+
+    @model_validator(mode="after")
+    def _fail_fast_on_unsafe_settings(self) -> "Settings":
+        """Refuse to start with dangerous config, instead of failing later in production."""
+        problems: list[str] = []
+        secret = self.jwt_secret_key.get_secret_value() if self.jwt_secret_key else ""
+        wildcard = "*" in self.cors_origin_list
+
+        # Rules that apply everywhere
+        if secret and len(secret) < 32:
+            problems.append("APP_JWT_SECRET_KEY must be at least 32 characters")
+        if wildcard and self.cors_allow_credentials:
+            problems.append('APP_CORS_ORIGINS cannot be "*" when credentials are allowed')
+
+        # Extra rules for production only
+        if self.environment == "production":
+            if not secret:
+                problems.append("APP_JWT_SECRET_KEY is required in production")
+            if wildcard:
+                problems.append('APP_CORS_ORIGINS must list exact origins, not "*", in production')
+            if not self.database_url:
+                problems.append("APP_DATABASE_URL is required in production")
+
+        if problems:
+            raise ValueError("Unsafe configuration: " + "; ".join(problems))
+        return self
 
     # Every setting can be overridden with an APP_-prefixed env var, e.g. APP_LOG_LEVEL=DEBUG
     model_config = SettingsConfigDict(
