@@ -1,5 +1,8 @@
 # Runs automatically on every `git commit`. If a hook fails, the commit is stopped.
 # Install once with:  pre-commit install
+# Alembic's auto-generated migration files are left exactly as generated.
+exclude: ^migrations/versions/
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
