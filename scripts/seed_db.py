@@ -3,6 +3,7 @@
 Usage (project root, venv active, APP_DATABASE_URL set):
     python -m scripts.seed_db
 """
+
 from sqlalchemy import func, select, text
 
 from app.core.config import get_settings
@@ -28,7 +29,9 @@ def main() -> None:
         session.flush()
         # We inserted explicit ids, so move the id counter past them.
         session.execute(
-            text("SELECT setval(pg_get_serial_sequence('books', 'id'), (SELECT MAX(id) FROM books))")
+            text(
+                "SELECT setval(pg_get_serial_sequence('books', 'id'), (SELECT MAX(id) FROM books))"
+            )
         )
         session.commit()
         print(f"Seeded {len(books)} books.")

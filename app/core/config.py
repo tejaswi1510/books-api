@@ -1,4 +1,5 @@
 """Application settings, loaded from environment variables / .env (12-factor style)."""
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -111,9 +112,7 @@ class Settings(BaseSettings):
         return self
 
     # Every setting can be overridden with an APP_-prefixed env var, e.g. APP_LOG_LEVEL=DEBUG
-    model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env", env_prefix="APP_", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", env_prefix="APP_", extra="ignore")
 
 
 @lru_cache

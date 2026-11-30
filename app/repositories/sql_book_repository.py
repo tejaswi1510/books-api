@@ -1,8 +1,9 @@
 """PostgreSQL-backed implementation of BookRepository."""
+
 import logging
 
 from sqlalchemy import select
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.db import BookRow
 from app.repositories.base import BookRepository
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class SqlBookRepository(BookRepository):
-    def __init__(self, session_factory: sessionmaker) -> None:
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
         logger.info("SqlBookRepository ready (PostgreSQL)")
 

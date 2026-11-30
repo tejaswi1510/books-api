@@ -1,4 +1,5 @@
 """Login logic: check the password, then issue a token."""
+
 import logging
 
 from app.core.config import Settings

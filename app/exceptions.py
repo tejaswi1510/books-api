@@ -33,7 +33,9 @@ class AIUpstreamError(AppError):
     status_code = 502
     code = "ai_upstream_error"
 
-    def __init__(self, message: str = "The AI provider request failed. Please try again later.") -> None:
+    def __init__(
+        self, message: str = "The AI provider request failed. Please try again later."
+    ) -> None:
         super().__init__(message)
 
 
@@ -69,7 +71,9 @@ class AIInvalidOutputError(AppError):
     code = "ai_invalid_output"
 
     def __init__(self) -> None:
-        super().__init__("The AI provider returned a response in an unexpected format. Please try again.")
+        super().__init__(
+            "The AI provider returned a response in an unexpected format. Please try again."
+        )
 
 
 class RateLimitExceededError(AppError):
@@ -85,6 +89,7 @@ class RateLimitExceededError(AppError):
         else:
             message = f"Too many requests. Retry in {retry_after} seconds."
         super().__init__(message)
+
 
 class AuthenticationError(AppError):
     status_code = 401

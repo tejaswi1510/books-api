@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 
 from app.api.deps import AssistantServiceDep, enforce_ai_rate_limit
+from app.core.security import get_current_principal
 from app.schemas.assistant import AskRequest, AskResponse
 from app.schemas.common import ErrorResponse
-from app.core.security import get_current_principal
 
 router = APIRouter(prefix="/assistant", tags=["AI Assistant"])
 
@@ -20,8 +20,14 @@ router = APIRouter(prefix="/assistant", tags=["AI Assistant"])
             "model": ErrorResponse,
             "description": "Rate limit exceeded (ours: has a Retry-After header) or provider rate limit",
         },
-        502: {"model": ErrorResponse, "description": "AI provider failed or returned invalid output"},
-        503: {"model": ErrorResponse, "description": "AI assistant not configured (missing API key)"},
+        502: {
+            "model": ErrorResponse,
+            "description": "AI provider failed or returned invalid output",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "AI assistant not configured (missing API key)",
+        },
         504: {"model": ErrorResponse, "description": "AI provider timed out"},
     },
 )

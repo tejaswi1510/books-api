@@ -3,19 +3,20 @@
 Liveness  (/health) = "the process is running"  -> if it fails, restart me.
 Readiness (/ready)  = "my dependencies work"    -> if it fails, stop sending me traffic.
 """
+
 import logging
 from collections.abc import Callable
 from pathlib import Path
 
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 logger = logging.getLogger(__name__)
 
 Check = Callable[[], bool]
 
 
-def check_database(session_factory: sessionmaker) -> bool:
+def check_database(session_factory: sessionmaker[Session]) -> bool:
     """True if Postgres answers a trivial query (SELECT 1)."""
     with session_factory() as session:
         session.execute(text("SELECT 1"))

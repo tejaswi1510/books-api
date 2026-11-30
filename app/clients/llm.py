@@ -1,5 +1,6 @@
 """Provider-agnostic LLM interface. Services depend on this, not on OpenAI directly,
 so the provider (or a test fake) can be swapped without touching business logic."""
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 

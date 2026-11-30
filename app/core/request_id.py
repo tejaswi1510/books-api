@@ -1,4 +1,5 @@
 """Request ID middleware: tags every request with an id and returns it in a header."""
+
 import re
 import uuid
 from contextvars import ContextVar

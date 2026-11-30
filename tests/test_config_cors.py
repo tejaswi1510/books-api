@@ -1,4 +1,5 @@
 """Tests for environment-based config (fail-fast rules) and CORS."""
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -129,13 +130,18 @@ def test_production_without_a_jwt_secret_refuses_to_start():
 
 def test_production_without_a_database_refuses_to_start():
     with pytest.raises(ValidationError, match="APP_DATABASE_URL is required"):
-        make_settings(environment="production", jwt_secret_key=GOOD_SECRET, cors_origins="https://a.com")
+        make_settings(
+            environment="production", jwt_secret_key=GOOD_SECRET, cors_origins="https://a.com"
+        )
 
 
 def test_production_with_wildcard_cors_refuses_to_start():
     with pytest.raises(ValidationError, match="not .\\*."):
         make_settings(
-            environment="production", jwt_secret_key=GOOD_SECRET, database_url=DB_URL, cors_origins="*"
+            environment="production",
+            jwt_secret_key=GOOD_SECRET,
+            database_url=DB_URL,
+            cors_origins="*",
         )
 
 

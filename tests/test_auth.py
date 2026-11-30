@@ -71,6 +71,8 @@ def test_no_keys_configured_fails_closed(auth_client):
 
 
 def test_multiple_keys_allow_rotation(auth_client):
-    auth_client.app.dependency_overrides[get_settings] = lambda: Settings(api_keys="old-key,new-key")
+    auth_client.app.dependency_overrides[get_settings] = lambda: Settings(
+        api_keys="old-key,new-key"
+    )
     for key in ("old-key", "new-key"):
         assert auth_client.post(BOOKS, json=NEW_BOOK, headers={"X-API-Key": key}).status_code == 201

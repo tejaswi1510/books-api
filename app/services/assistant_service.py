@@ -4,6 +4,7 @@ Flow:  input rails -> build grounded prompt -> LLM -> parse -> output rails -> r
 The catalogue is small, so it is placed directly in the prompt ("context stuffing").
 For large datasets, switch to retrieval, tool/function calling, or text-to-SQL.
 """
+
 import csv
 import io
 import logging
@@ -82,7 +83,9 @@ class AssistantService:
         truncation_note = ""
         if truncated:
             logger.warning(
-                "Catalogue truncated for AI context: using %d of %d books", len(books), len(all_books)
+                "Catalogue truncated for AI context: using %d of %d books",
+                len(books),
+                len(all_books),
             )
             truncation_note = (
                 f"- NOTE: the catalogue below contains only {len(books)} of {len(all_books)} books. "
@@ -94,7 +97,9 @@ class AssistantService:
         )
 
         # 2) Call the model. Log the size, not the content, of user input.
-        logger.info("AI question received (%d chars, %d books in context)", len(question), len(books))
+        logger.info(
+            "AI question received (%d chars, %d books in context)", len(question), len(books)
+        )
         started = time.perf_counter()
         result = self._llm.complete(system_prompt, question)
         latency = time.perf_counter() - started

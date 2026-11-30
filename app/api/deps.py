@@ -1,19 +1,21 @@
 """Dependency providers. This is the single place that decides which implementations are used."""
+
 import logging
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, Request, Response
-from app.db import create_db_engine, create_session_factory
-from app.repositories.sql_book_repository import SqlBookRepository
+
 from app.clients.llm import LLMClient
 from app.clients.openai_client import OpenAILLMClient
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import InMemoryRateLimiter, RateLimiter
 from app.core.readiness import Check, check_data_file, check_database
+from app.db import create_db_engine, create_session_factory
 from app.exceptions import AINotConfiguredError, AuthNotConfiguredError, RateLimitExceededError
 from app.repositories.base import BookRepository
 from app.repositories.csv_book_repository import CsvBookRepository
+from app.repositories.sql_book_repository import SqlBookRepository
 from app.repositories.user_repository import UserRepository
 from app.services.assistant_service import AssistantService
 from app.services.auth_service import AuthService
@@ -100,7 +102,9 @@ def get_client_rate_limiter() -> RateLimiter:
 @lru_cache
 def get_global_rate_limiter() -> RateLimiter:
     s = get_settings()
-    return InMemoryRateLimiter(s.ai_global_rate_limit_requests, s.ai_global_rate_limit_window_seconds)
+    return InMemoryRateLimiter(
+        s.ai_global_rate_limit_requests, s.ai_global_rate_limit_window_seconds
+    )
 
 
 def enforce_ai_rate_limit(
@@ -118,7 +122,9 @@ def enforce_ai_rate_limit(
 
     result = client_limiter.hit(client_id)
     if not result.allowed:
-        logger.warning("Rate limit exceeded: client=%s retry_after=%ss", client_id, result.retry_after)
+        logger.warning(
+            "Rate limit exceeded: client=%s retry_after=%ss", client_id, result.retry_after
+        )
         raise RateLimitExceededError(result.retry_after, scope="client")
 
     global_result = global_limiter.hit("global")

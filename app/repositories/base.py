@@ -1,4 +1,5 @@
 """Repository interface. Services depend on this, never on a concrete data source."""
+
 from abc import ABC, abstractmethod
 
 from app.schemas.book import Book, BookCreate, BookUpdate

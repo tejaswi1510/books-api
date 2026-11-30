@@ -4,6 +4,7 @@ Writes are guarded by a lock and done atomically (temp file + os.replace) so a
 crash mid-write cannot corrupt the CSV. To move to a real database later, write
 e.g. SqlBookRepository(BookRepository) and change one line in api/deps.py.
 """
+
 import csv
 import logging
 import os

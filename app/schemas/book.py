@@ -1,4 +1,5 @@
 """Pydantic models: the API contract (request/response bodies) shown in Swagger."""
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 

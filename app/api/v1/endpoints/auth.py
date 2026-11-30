@@ -1,4 +1,5 @@
 """Login endpoint: username + password in, JWT out."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

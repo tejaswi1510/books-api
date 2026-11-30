@@ -1,4 +1,5 @@
 """Password hashing with Argon2 (via pwdlib). We store hashes, never passwords."""
+
 from pwdlib import PasswordHash
 
 _hasher = PasswordHash.recommended()  # Argon2id with safe defaults

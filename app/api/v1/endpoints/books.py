@@ -1,16 +1,18 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.deps import BookServiceDep
+from app.core.security import get_current_principal, require_admin
 from app.schemas.book import Book, BookCreate, BookList, BookPatch, BookUpdate
 from app.schemas.common import ErrorResponse
 from app.services.book_service import SortField, SortOrder
-from app.core.security import get_current_principal, require_admin
 
 router = APIRouter(prefix="/books", tags=["Books"])
 
-NOT_FOUND = {404: {"model": ErrorResponse, "description": "Book not found"}}
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "Book not found"}
+}
 # Any logged-in user (or a valid API key) may write. Deleting needs an admin.
 PROTECTED = [Depends(get_current_principal)]
 ADMIN_ONLY = [Depends(require_admin)]

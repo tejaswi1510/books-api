@@ -5,6 +5,7 @@ Two ways to prove who you are:
   * an API key in the X-API-Key header (trusted machine clients).
 Roles then decide what an authenticated caller may do.
 """
+
 import logging
 import secrets
 from dataclasses import dataclass
@@ -96,6 +97,8 @@ def require_admin(
 ) -> Principal:
     """Authenticated AND an admin. Logged-in non-admins get 403, not 401."""
     if principal.role != "admin":
-        logger.warning("Forbidden: %s (role=%s) tried an admin-only action", principal.username, principal.role)
+        logger.warning(
+            "Forbidden: %s (role=%s) tried an admin-only action", principal.username, principal.role
+        )
         raise ForbiddenError("This action needs an admin account.")
     return principal

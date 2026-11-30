@@ -43,7 +43,9 @@ def test_input_rails_allow_normal_questions(question):
 
 
 def test_parse_handles_fences_and_surrounding_text():
-    parsed = parse_model_output('Here you go:\n```json\n{"in_scope": true, "answer": "Hi", "book_ids": [1]}\n```')
+    parsed = parse_model_output(
+        'Here you go:\n```json\n{"in_scope": true, "answer": "Hi", "book_ids": [1]}\n```'
+    )
     assert parsed.answer == "Hi" and parsed.book_ids == [1]
 
 
@@ -54,7 +56,9 @@ def test_parse_rejects_malformed_output(raw):
 
 
 def test_rails_pass_valid_answer_and_dedupe_sources():
-    verdict = apply_output_rails(ModelAnswer(in_scope=True, answer="ok", book_ids=[2, 1, 2]), {1, 2}, 100)
+    verdict = apply_output_rails(
+        ModelAnswer(in_scope=True, answer="ok", book_ids=[2, 1, 2]), {1, 2}, 100
+    )
     assert not verdict.refused and verdict.sources == [1, 2]
 
 
@@ -74,10 +78,14 @@ def test_rails_detect_key_like_strings():
 
 
 def test_rails_do_not_flag_normal_hyphenated_words():
-    ok = ModelAnswer(in_scope=True, answer="Risk-Management-Frameworks-Explained is a book.", book_ids=[])
+    ok = ModelAnswer(
+        in_scope=True, answer="Risk-Management-Frameworks-Explained is a book.", book_ids=[]
+    )
     assert not apply_output_rails(ok, set(), 100).refused
 
 
 def test_rails_truncate_long_answers():
-    verdict = apply_output_rails(ModelAnswer(in_scope=True, answer="a" * 500, book_ids=[]), set(), 50)
+    verdict = apply_output_rails(
+        ModelAnswer(in_scope=True, answer="a" * 500, book_ids=[]), set(), 50
+    )
     assert len(verdict.answer) == 50 and verdict.answer.endswith("…")

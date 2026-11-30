@@ -1,4 +1,5 @@
 """Business logic layer: filtering, sorting, pagination, and domain errors."""
+
 import logging
 from typing import Literal
 

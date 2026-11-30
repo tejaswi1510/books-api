@@ -22,7 +22,9 @@ def test_list_books_default_pagination(client):
 
 
 def test_list_filter_and_sort(client):
-    body = client.get(BASE, params={"genre": "technology", "sort_by": "price", "order": "desc"}).json()
+    body = client.get(
+        BASE, params={"genre": "technology", "sort_by": "price", "order": "desc"}
+    ).json()
     assert body["total"] == 3
     assert body["items"][0]["title"] == "Designing Data-Intensive Applications"
 

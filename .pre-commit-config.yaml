@@ -1,0 +1,39 @@
+# Runs automatically on every `git commit`. If a hook fails, the commit is stopped.
+# Install once with:  pre-commit install
+# Alembic's auto-generated migration files are left exactly as generated.
+exclude: ^migrations/versions/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: detect-private-key  # blocks committing private key files
+
+  # These run the tools installed in your virtual environment (activate it first).
+  - repo: local
+    hooks:
+      - id: forbid-env-file
+        name: never commit a real .env file
+        entry: ".env files hold secrets and must never be committed"
+        language: fail
+        files: (^|/)\.env(\.(?!example$).+)?$
+      - id: ruff-check
+        name: ruff (lint)
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff (format)
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (types)
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false

@@ -1,7 +1,8 @@
 """Console logging setup. All application logs go to the terminal (stdout)."""
+
+import json
 import logging
 import sys
-import json
 
 from app.core.request_id import request_id_ctx
 
@@ -15,6 +16,7 @@ class RequestIDFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = request_id_ctx.get()
         return True
+
 
 class JsonFormatter(logging.Formatter):
     """One JSON object per log line, easy for tools like CloudWatch to search."""

@@ -3,6 +3,7 @@
 Run with:  uvicorn app.main:app --reload
 Swagger UI: http://127.0.0.1:8000/docs
 """
+
 import logging
 from contextlib import asynccontextmanager
 
@@ -14,9 +15,9 @@ from app.api.v1.endpoints import health
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import setup_logging
-from app.exceptions import AppError
 from app.core.request_id import RequestIDMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
+from app.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,9 @@ OPENAPI_TAGS = [
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    logger.info("Starting %s v%s [%s]", settings.app_name, settings.app_version, settings.environment)
+    logger.info(
+        "Starting %s v%s [%s]", settings.app_name, settings.app_version, settings.environment
+    )
     logger.info("CORS allowed origins: %s", ", ".join(settings.cors_origin_list) or "(none)")
     if settings.openai_api_key:
         logger.info("AI assistant enabled (model=%s)", settings.openai_model)

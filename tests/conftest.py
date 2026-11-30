@@ -35,7 +35,9 @@ def _build_app(tmp_path):
 def client(tmp_path):
     """Auth check is bypassed, so existing tests focus on behaviour."""
     app = _build_app(tmp_path)
-    app.dependency_overrides[get_current_principal] = lambda: Principal("test-admin", "admin", "test")
+    app.dependency_overrides[get_current_principal] = lambda: Principal(
+        "test-admin", "admin", "test"
+    )
     with TestClient(app) as test_client:
         yield test_client
 
