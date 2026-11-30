@@ -4,6 +4,18 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "integration: needs a real PostgreSQL database (set TEST_DATABASE_URL); skipped if absent",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true  # also measure whether both sides of every if/else were exercised
+
+[tool.coverage.report]
+show_missing = true  # list the exact line numbers that no test runs
+fail_under = 90  # the test run FAILS if total coverage drops below this (today: 93%)
+skip_empty = true
 
 [tool.ruff]
 line-length = 100
@@ -27,7 +39,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # Tests may use assert and hardcoded fake passwords/keys.
-"tests/**" = ["S101", "S105", "S106"]
+# S603: tests start `python -m alembic ...` as a separate process on purpose.
+"tests/**" = ["S101", "S105", "S106", "S603"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's Depends()/Query() in argument defaults are intended, not a bug.
