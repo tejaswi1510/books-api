@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.exceptions import AppError
 from app.core.request_id import RequestIDMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,9 @@ def create_app() -> FastAPI:
         max_age=600,  # browsers may cache the preflight answer for 10 minutes
     )
     app.add_middleware(RequestIDMiddleware)
+    # Outermost: security headers land on every response, including errors and preflights.
+    # HSTS (HTTPS-only) is switched on in production only.
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:

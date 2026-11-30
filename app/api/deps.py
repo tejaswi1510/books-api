@@ -10,6 +10,7 @@ from app.clients.llm import LLMClient
 from app.clients.openai_client import OpenAILLMClient
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import InMemoryRateLimiter, RateLimiter
+from app.core.readiness import Check, check_data_file, check_database
 from app.exceptions import AINotConfiguredError, AuthNotConfiguredError, RateLimitExceededError
 from app.repositories.base import BookRepository
 from app.repositories.csv_book_repository import CsvBookRepository
@@ -37,6 +38,16 @@ def get_book_repository() -> BookRepository:
     if settings.database_url:
         return SqlBookRepository(get_session_factory())
     return CsvBookRepository(settings.books_csv_path)
+
+
+def get_readiness_checks(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict[str, Check]:
+    """What /ready should verify. Tests override this with fakes."""
+    if settings.database_url:
+        factory = get_session_factory()
+        return {"database": lambda: check_database(factory)}
+    return {"data_file": lambda: check_data_file(settings.books_csv_path)}
 
 
 def get_user_repository() -> UserRepository:
