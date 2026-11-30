@@ -1,4 +1,5 @@
 """PostgreSQL-backed implementation of BookRepository."""
+
 import logging
 
 from sqlalchemy import select

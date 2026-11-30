@@ -3,7 +3,8 @@
 No real database is used: a tiny in-memory user repository stands in for Postgres,
 and the app is given a known test secret so tokens can be created and forged here.
 """
-from datetime import datetime, timedelta, timezone
+
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import jwt
@@ -153,7 +154,7 @@ def test_garbage_token_returns_401(jwt_client):
 
 def test_token_signed_with_another_secret_is_rejected(jwt_client):
     forged = jwt.encode(
-        {"sub": "boss", "role": "admin", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        {"sub": "boss", "role": "admin", "exp": datetime.now(UTC) + timedelta(minutes=5)},
         "attacker-secret-key-that-is-long-enough-123",
         algorithm="HS256",
     )
@@ -163,7 +164,7 @@ def test_token_signed_with_another_secret_is_rejected(jwt_client):
 
 def test_expired_token_is_rejected_with_a_clear_message(jwt_client):
     expired = jwt.encode(
-        {"sub": "alice", "role": "user", "exp": datetime.now(timezone.utc) - timedelta(seconds=10)},
+        {"sub": "alice", "role": "user", "exp": datetime.now(UTC) - timedelta(seconds=10)},
         SECRET,
         algorithm="HS256",
     )
@@ -175,7 +176,7 @@ def test_expired_token_is_rejected_with_a_clear_message(jwt_client):
 def test_unsigned_alg_none_token_is_rejected(jwt_client):
     # Classic attack: claim to be admin and send a token with no signature at all.
     unsigned = jwt.encode(
-        {"sub": "boss", "role": "admin", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        {"sub": "boss", "role": "admin", "exp": datetime.now(UTC) + timedelta(minutes=5)},
         key=None,
         algorithm="none",
     )

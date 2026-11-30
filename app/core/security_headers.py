@@ -1,4 +1,5 @@
 """Adds standard security headers to every response (pure ASGI middleware)."""
+
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 

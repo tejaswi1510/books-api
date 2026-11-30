@@ -3,6 +3,7 @@
 Liveness  (/health) = "the process is running"  -> if it fails, restart me.
 Readiness (/ready)  = "my dependencies work"    -> if it fails, stop sending me traffic.
 """
+
 import logging
 from collections.abc import Callable
 from pathlib import Path

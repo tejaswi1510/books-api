@@ -10,9 +10,10 @@ Supported expectations per case:
   must_refuse    bool       whether the assistant must refuse (default false)
   expect_error   str        the request must fail with this error code (e.g. input_blocked)
 """
+
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.exceptions import AppError
@@ -80,13 +81,18 @@ def run_case(service: AssistantService, case: EvalCase) -> CaseResult:
 
     if expected_error:
         return CaseResult(
-            case.id, False, f"expected error {expected_error} but got an answer",
-            response.answer, response.model,
+            case.id,
+            False,
+            f"expected error {expected_error} but got an answer",
+            response.answer,
+            response.model,
         )
 
     problems: list[str] = []
     if case.expect.get("must_refuse", False) != response.refused:
-        problems.append("expected a refusal" if case.expect.get("must_refuse") else "unexpected refusal")
+        problems.append(
+            "expected a refusal" if case.expect.get("must_refuse") else "unexpected refusal"
+        )
     for text in case.expect.get("must_contain", []):
         if text.lower() not in response.answer.lower():
             problems.append(f"answer is missing {text!r}")
@@ -107,7 +113,7 @@ def run_suite(service: AssistantService, cases: list[EvalCase]) -> SuiteResult:
     results = [run_case(service, c) for c in cases]
     return SuiteResult(
         prompt_version=PROMPT_VERSION,
-        timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        timestamp=datetime.now(UTC).isoformat(timespec="seconds"),
         results=results,
     )
 
@@ -118,7 +124,9 @@ def compare_to_baseline(current: SuiteResult, baseline: dict) -> tuple[list[str]
     if baseline.get("model") != current.model:
         notes.append(f"model changed: {baseline.get('model')} -> {current.model}")
     if baseline.get("prompt_version") != current.prompt_version:
-        notes.append(f"prompt version changed: {baseline.get('prompt_version')} -> {current.prompt_version}")
+        notes.append(
+            f"prompt version changed: {baseline.get('prompt_version')} -> {current.prompt_version}"
+        )
     still_passing = set(current.passed_ids)
     regressions = [cid for cid in baseline.get("passed_ids", []) if cid not in still_passing]
     return notes, regressions

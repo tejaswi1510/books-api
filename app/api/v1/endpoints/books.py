@@ -3,10 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.deps import BookServiceDep
+from app.core.security import get_current_principal, require_admin
 from app.schemas.book import Book, BookCreate, BookList, BookPatch, BookUpdate
 from app.schemas.common import ErrorResponse
 from app.services.book_service import SortField, SortOrder
-from app.core.security import get_current_principal, require_admin
 
 router = APIRouter(prefix="/books", tags=["Books"])
 

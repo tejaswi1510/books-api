@@ -1,6 +1,7 @@
 """Create and verify JWT access tokens (PyJWT)."""
+
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
@@ -21,7 +22,7 @@ def _secret(settings: Settings) -> str:
 def create_access_token(username: str, role: str, settings: Settings) -> tuple[str, int]:
     """Return (token, seconds until it expires)."""
     expires_in = settings.access_token_expire_minutes * 60
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     claims = {
         "sub": username,  # who the token is for
         "role": role,  # what they may do
@@ -42,6 +43,6 @@ def decode_access_token(token: str, settings: Settings) -> dict:
             options={"require": ["exp", "sub"]},
         )
     except jwt.ExpiredSignatureError:
-        raise AuthenticationError("Token has expired. Log in again.", scheme="Bearer")
+        raise AuthenticationError("Token has expired. Log in again.", scheme="Bearer") from None
     except jwt.InvalidTokenError:
-        raise AuthenticationError("Invalid token.", scheme="Bearer")
+        raise AuthenticationError("Invalid token.", scheme="Bearer") from None

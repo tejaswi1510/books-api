@@ -1,5 +1,5 @@
 """Tests for liveness, readiness and security headers."""
-import pytest
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -93,7 +93,9 @@ def test_check_database_raises_when_the_database_is_unreachable():
     def broken_factory():
         raise ConnectionError("no route to host")
 
-    assert run_checks({"database": lambda: check_database(broken_factory)}) == {"database": "failed"}
+    assert run_checks({"database": lambda: check_database(broken_factory)}) == {
+        "database": "failed"
+    }
 
 
 def test_check_data_file(tmp_path):

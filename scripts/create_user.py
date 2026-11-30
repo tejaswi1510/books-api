@@ -4,6 +4,7 @@ Usage:
     python -m scripts.create_user
 The password is typed at a hidden prompt, so it never lands in shell history.
 """
+
 import getpass
 
 from sqlalchemy import select

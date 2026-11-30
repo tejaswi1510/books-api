@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 class Token(BaseModel):
     access_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105  (the OAuth2 token type name, not a password)
     expires_in: int  # seconds until the token expires
 
 

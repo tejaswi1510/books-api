@@ -6,10 +6,10 @@ Usage (from the project root, with APP_OPENAI_API_KEY set):
 
 Costs a few cents per run (about 5 model calls). Exit code is 1 on regressions.
 """
+
 import argparse
 import json
 import sys
-from pathlib import Path
 
 from app.api.deps import get_llm_client
 from app.core.config import BASE_DIR, get_settings
@@ -29,7 +29,9 @@ RESULTS_DIR = EVALS_DIR / "results"
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the AI golden-set evaluation.")
-    parser.add_argument("--update-baseline", action="store_true", help="Save this run as the baseline")
+    parser.add_argument(
+        "--update-baseline", action="store_true", help="Save this run as the baseline"
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -51,7 +53,9 @@ def main() -> int:
 
     print(f"\nModel: {suite.model}   Prompt: {suite.prompt_version}\n")
     for r in suite.results:
-        print(f"  {'PASS' if r.passed else 'FAIL'}  {r.id}" + ("" if r.passed else f"  -> {r.detail}"))
+        print(
+            f"  {'PASS' if r.passed else 'FAIL'}  {r.id}" + ("" if r.passed else f"  -> {r.detail}")
+        )
     print(f"\nPass rate: {suite.pass_rate:.0%}")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -69,7 +73,9 @@ def main() -> int:
         print("No baseline yet. Run with --update-baseline once you are happy with the results.")
         return 0 if suite.pass_rate == 1.0 else 1
 
-    notes, regressions = compare_to_baseline(suite, json.loads(BASELINE.read_text(encoding="utf-8")))
+    notes, regressions = compare_to_baseline(
+        suite, json.loads(BASELINE.read_text(encoding="utf-8"))
+    )
     for note in notes:
         print(f"NOTE: {note}")
     for cid in regressions:

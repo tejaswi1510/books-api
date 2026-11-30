@@ -1,4 +1,5 @@
 """Schemas shared across resources."""
+
 from pydantic import BaseModel
 
 

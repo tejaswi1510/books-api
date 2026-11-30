@@ -1,4 +1,5 @@
 """Database connection and table definition (PostgreSQL via SQLAlchemy)."""
+
 from sqlalchemy import Boolean, Float, String, create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker

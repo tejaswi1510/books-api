@@ -9,6 +9,7 @@ We then:
      ("grounding" check; fabricated ids -> refusal, i.e. fail closed)
   5. cap the answer length
 """
+
 import json
 import logging
 import re

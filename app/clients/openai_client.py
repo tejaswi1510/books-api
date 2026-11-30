@@ -1,4 +1,5 @@
 """OpenAI implementation of LLMClient (Chat Completions API)."""
+
 import logging
 
 import openai
@@ -11,9 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class OpenAILLMClient(LLMClient):
-    def __init__(
-        self, api_key: str, model: str, timeout_seconds: float, max_retries: int
-    ) -> None:
+    def __init__(self, api_key: str, model: str, timeout_seconds: float, max_retries: int) -> None:
         # The SDK handles connection pooling and retries (with backoff) for us.
         self._client = OpenAI(api_key=api_key, timeout=timeout_seconds, max_retries=max_retries)
         self._model = model

@@ -36,9 +36,9 @@ def test_window_slides_and_frees_slots():
 def test_retry_after_is_based_on_oldest_hit():
     clock = Clock()
     limiter = InMemoryRateLimiter(2, 60, clock=clock)
-    limiter.hit("a")        # t=0
+    limiter.hit("a")  # t=0
     clock.now = 30
-    limiter.hit("a")        # t=30
+    limiter.hit("a")  # t=30
     clock.now = 31
     assert limiter.hit("a").retry_after == 29  # oldest hit (t=0) expires at t=60
 

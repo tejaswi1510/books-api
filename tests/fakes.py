@@ -1,4 +1,5 @@
 """Test doubles shared by several test modules."""
+
 import json
 
 from app.clients.llm import LLMClient, LLMResult

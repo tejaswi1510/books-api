@@ -9,6 +9,7 @@ the last `window_seconds`. It is accurate (no burst at window boundaries) and ch
 for small limits. LIMITATION: state lives in this process only, so with several
 uvicorn workers/servers each one enforces its own limit. Use Redis for that case.
 """
+
 import math
 import threading
 import time

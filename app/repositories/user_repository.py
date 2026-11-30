@@ -1,4 +1,5 @@
 """Read access to the users table."""
+
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
