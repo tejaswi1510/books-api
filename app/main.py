@@ -7,6 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.api.v1.endpoints import health
@@ -32,6 +33,7 @@ OPENAPI_TAGS = [
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("Starting %s v%s [%s]", settings.app_name, settings.app_version, settings.environment)
+    logger.info("CORS allowed origins: %s", ", ".join(settings.cors_origin_list) or "(none)")
     if settings.openai_api_key:
         logger.info("AI assistant enabled (model=%s)", settings.openai_model)
     else:
@@ -59,7 +61,18 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Future middlewares (CORS, request IDs, auth, ...) are registered here.
+    # Middleware order: the LAST one added is the OUTERMOST (it sees the request first).
+    # CORS goes first (inner) so browser preflight and error responses still get CORS
+    # headers; the request ID goes last (outer) so every request gets an ID, even a preflight.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=settings.cors_allow_credentials,
+        allow_methods=settings.cors_method_list,
+        allow_headers=settings.cors_header_list,
+        expose_headers=settings.cors_expose_header_list,
+        max_age=600,  # browsers may cache the preflight answer for 10 minutes
+    )
     app.add_middleware(RequestIDMiddleware)
 
     @app.exception_handler(AppError)
