@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
@@ -10,7 +10,9 @@ from app.services.book_service import SortField, SortOrder
 
 router = APIRouter(prefix="/books", tags=["Books"])
 
-NOT_FOUND = {404: {"model": ErrorResponse, "description": "Book not found"}}
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "Book not found"}
+}
 # Any logged-in user (or a valid API key) may write. Deleting needs an admin.
 PROTECTED = [Depends(get_current_principal)]
 ADMIN_ONLY = [Depends(require_admin)]
