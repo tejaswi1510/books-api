@@ -32,3 +32,17 @@ def test_migrations_can_be_reversed_and_reapplied(engine, migrated_url):
     finally:
         run_alembic(migrated_url, "upgrade", "head")  # always leave the schema ready
     assert "books" in inspect(engine).get_table_names()
+
+
+def test_the_documented_indexes_exist(engine):
+    # docs/indexes.md lists these. If someone drops one, this fails.
+    inspector = inspect(engine)
+    book_indexes = {i["name"] for i in inspector.get_indexes("books")}
+    user_indexes = {i["name"] for i in inspector.get_indexes("users")}
+    assert {
+        "ix_books_title_trgm",
+        "ix_books_author_trgm",
+        "ix_books_price",
+        "ix_books_published_year",
+    } <= book_indexes
+    assert "ix_users_username" in user_indexes

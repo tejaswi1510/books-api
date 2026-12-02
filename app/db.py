@@ -26,6 +26,10 @@ class BookRow(Base):
             postgresql_using="gin",
             postgresql_ops={"author": "gin_trgm_ops"},
         ),
+        # Ordinary B-tree indexes for columns the API can sort by, so
+        # "ORDER BY price ... LIMIT 20" can walk the index instead of sorting every row.
+        Index("ix_books_price", "price"),
+        Index("ix_books_published_year", "published_year"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
