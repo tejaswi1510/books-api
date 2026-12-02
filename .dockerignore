@@ -1,0 +1,19 @@
+# Things that must NEVER go into the image (secrets) or are just clutter.
+.env
+.env.*
+!.env.example
+.git
+.github
+.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+tests/
+docs/
+evals/results/
+*.md
+Dockerfile
+docker-compose*.yml
