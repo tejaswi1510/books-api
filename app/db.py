@@ -1,6 +1,6 @@
 """Database connection and table definition (PostgreSQL via SQLAlchemy)."""
 
-from sqlalchemy import Boolean, Float, String, create_engine
+from sqlalchemy import Boolean, Float, Index, String, create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -11,6 +11,22 @@ class Base(DeclarativeBase):
 
 class BookRow(Base):
     __tablename__ = "books"
+    __table_args__ = (
+        # pg_trgm "trigram" indexes make contains-searches (ILIKE '%text%') fast.
+        # An ordinary B-tree index cannot help with a pattern that starts with %.
+        Index(
+            "ix_books_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_books_author_trgm",
+            "author",
+            postgresql_using="gin",
+            postgresql_ops={"author": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
@@ -33,11 +49,32 @@ class UserRow(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
-def create_db_engine(url: str) -> Engine:
-    # pool_pre_ping checks a connection is alive before using it.
-    # connect_timeout: give up after 5 seconds instead of hanging when Postgres is down,
-    # so /ready can answer "not ready" quickly.
-    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+def create_db_engine(
+    url: str,
+    *,
+    pool_size: int = 5,
+    max_overflow: int = 10,
+    pool_timeout: float = 30.0,
+    pool_recycle: int = 1800,
+) -> Engine:
+    """Create the engine, which owns a POOL of reusable database connections.
+
+    pool_size      connections kept open and ready
+    max_overflow   extra connections allowed during a burst (closed again afterwards)
+    pool_timeout   seconds a request waits for a free connection before giving up
+    pool_recycle   replace connections older than this many seconds (avoids stale ones)
+    pool_pre_ping  test a connection before use, so a restarted database does not break us
+    connect_timeout  give up after 5 seconds if Postgres is unreachable
+    """
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
+        pool_timeout=pool_timeout,
+        pool_recycle=pool_recycle,
+        connect_args={"connect_timeout": 5},
+    )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

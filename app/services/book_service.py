@@ -1,16 +1,20 @@
 """Business logic layer: filtering, sorting, pagination, and domain errors."""
 
 import logging
-from typing import Literal
 
 from app.exceptions import BookNotFoundError
-from app.repositories.base import BookRepository
-from app.schemas.book import Book, BookCreate, BookList, BookPatch, BookUpdate
+from app.repositories.base import BookQuery, BookRepository
+from app.schemas.book import (
+    Book,
+    BookCreate,
+    BookList,
+    BookPatch,
+    BookUpdate,
+    SortField,
+    SortOrder,
+)
 
 logger = logging.getLogger(__name__)
-
-SortField = Literal["id", "title", "author", "published_year", "price"]
-SortOrder = Literal["asc", "desc"]
 
 
 class BookService:
@@ -29,29 +33,20 @@ class BookService:
         limit: int = 20,
         offset: int = 0,
     ) -> BookList:
-        # NOTE: with a real database, push these filters into the query instead.
-        books = self._repo.get_all()
-
-        if genre:
-            books = [b for b in books if b.genre.lower() == genre.lower()]
-        if author:
-            books = [b for b in books if author.lower() in b.author.lower()]
-        if search:
-            q = search.lower()
-            books = [b for b in books if q in b.title.lower() or q in b.author.lower()]
-        if in_stock is not None:
-            books = [b for b in books if b.in_stock == in_stock]
-
-        def sort_key(book: Book):
-            value = getattr(book, sort_by)
-            return value.lower() if isinstance(value, str) else value
-
-        books.sort(key=sort_key, reverse=(order == "desc"))
-
-        total = len(books)
-        page = books[offset : offset + limit]
-        logger.info("Listed books: total=%d returned=%d offset=%d", total, len(page), offset)
-        return BookList(items=page, total=total, limit=limit, offset=offset)
+        query = BookQuery(
+            genre=genre,
+            author=author,
+            search=search,
+            in_stock=in_stock,
+            sort_by=sort_by,
+            order=order,
+            limit=limit,
+            offset=offset,
+        )
+        # The repository does the work: SQL in Postgres, in-memory for the CSV.
+        items, total = self._repo.search(query)
+        logger.info("Listed books: total=%d returned=%d offset=%d", total, len(items), offset)
+        return BookList(items=items, total=total, limit=limit, offset=offset)
 
     def get_book(self, book_id: int) -> Book:
         book = self._repo.get(book_id)

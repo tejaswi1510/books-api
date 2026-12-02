@@ -11,7 +11,7 @@ import os
 import threading
 from pathlib import Path
 
-from app.repositories.base import BookRepository
+from app.repositories.base import BookQuery, BookRepository
 from app.schemas.book import Book, BookCreate, BookUpdate
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,27 @@ class CsvBookRepository(BookRepository):
     def get_all(self) -> list[Book]:
         with self._lock:
             return self._read_all()
+
+    def search(self, query: BookQuery) -> tuple[list[Book], int]:
+        # A CSV has no query engine, so we filter in memory.
+        books = self.get_all()
+        if query.genre:
+            books = [b for b in books if b.genre.lower() == query.genre.lower()]
+        if query.author:
+            books = [b for b in books if query.author.lower() in b.author.lower()]
+        if query.search:
+            q = query.search.lower()
+            books = [b for b in books if q in b.title.lower() or q in b.author.lower()]
+        if query.in_stock is not None:
+            books = [b for b in books if b.in_stock == query.in_stock]
+
+        def sort_key(book: Book):
+            value = getattr(book, query.sort_by)
+            return value.lower() if isinstance(value, str) else value
+
+        # Python's sort is stable, so ties keep their original (id ascending) order.
+        books.sort(key=sort_key, reverse=(query.order == "desc"))
+        return books[query.offset : query.offset + query.limit], len(books)
 
     def get(self, book_id: int) -> Book | None:
         return next((b for b in self.get_all() if b.id == book_id), None)
