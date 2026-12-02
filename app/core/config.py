@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     books_csv_path: Path = BASE_DIR / "data" / "books.csv"
     # PostgreSQL connection URL. When empty, the app uses the CSV file instead.
     database_url: str | None = None
+    # Connection pool. Total connections this app can open = pool_size + max_overflow.
+    # Multiply by the number of app instances and keep it under Postgres' max_connections.
+    db_pool_size: int = Field(default=5, ge=1, le=100)
+    db_max_overflow: int = Field(default=10, ge=0, le=100)
+    db_pool_timeout_seconds: float = Field(default=30.0, gt=0)
+    db_pool_recycle_seconds: int = Field(default=1800, ge=60)
     # Comma-separated list of valid API keys (several allow key rotation).
     api_keys: SecretStr | None = None
 

@@ -31,7 +31,14 @@ def get_session_factory():
     settings = get_settings()
     if not settings.database_url:
         raise AuthNotConfiguredError("Login needs a database. Set APP_DATABASE_URL and restart.")
-    return create_session_factory(create_db_engine(settings.database_url))
+    engine = create_db_engine(
+        settings.database_url,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout=settings.db_pool_timeout_seconds,
+        pool_recycle=settings.db_pool_recycle_seconds,
+    )
+    return create_session_factory(engine)
 
 
 @lru_cache

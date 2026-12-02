@@ -1,6 +1,11 @@
 """Pydantic models: the API contract (request/response bodies) shown in Swagger."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SortField = Literal["id", "title", "author", "published_year", "price"]
+SortOrder = Literal["asc", "desc"]
 
 
 class BookBase(BaseModel):
