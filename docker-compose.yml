@@ -1,0 +1,50 @@
+# One command starts the whole stack:  docker compose up --build
+# Three services: db (Postgres), migrate (builds the tables once), api (your FastAPI app).
+# They share a private network, so the api reaches Postgres by the NAME "db".
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: books
+      POSTGRES_DB: books
+      # Comes from your .env (never written in this file). The :? makes compose stop with a
+      # clear message if you forgot to set it.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?add POSTGRES_PASSWORD to .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps your data when the container is replaced
+    ports:
+      - "127.0.0.1:5434:5432"             # only for you to peek in with psql; not exposed to the network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U books -d books"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: .
+    image: books-api
+    command: ["alembic", "upgrade", "head"]   # runs the "renovation notes", then exits
+    env_file: .env
+    environment:
+      APP_DATABASE_URL: postgresql+psycopg://books:${POSTGRES_PASSWORD}@db:5432/books
+    depends_on:
+      db:
+        condition: service_healthy            # wait until Postgres is really ready
+    restart: "no"
+
+  api:
+    build: .
+    image: books-api
+    env_file: .env                            # OpenAI key, JWT secret, API keys...
+    environment:
+      # Overrides the localhost URL in .env, because inside Docker the database is called "db".
+      APP_DATABASE_URL: postgresql+psycopg://books:${POSTGRES_PASSWORD}@db:5432/books
+    ports:
+      - "8001:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully   # start only after the tables exist
+
+volumes:
+  pgdata:
