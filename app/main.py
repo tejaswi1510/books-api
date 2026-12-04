@@ -49,6 +49,7 @@ async def lifespan(app: FastAPI):
         settings.ai_global_rate_limit_requests,
         settings.ai_global_rate_limit_window_seconds,
     )
+    logger.info("Rate limiter storage: %s", "redis" if settings.redis_url else "in-memory")
     yield
     logger.info("Shutting down %s", settings.app_name)
 

@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     # Global spend guard shared by ALL clients (default: 200 requests per day)
     ai_global_rate_limit_requests: int = 200
     ai_global_rate_limit_window_seconds: int = 86400
+    # Shared counter store. Leave unset to count in memory (fine for ONE process).
+    # With several copies of the API (or several workers) set it, e.g. redis://redis:6379/0
+    redis_url: str | None = None
 
     @staticmethod
     def _split(value: str) -> list[str]:
