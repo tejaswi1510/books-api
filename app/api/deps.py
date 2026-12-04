@@ -5,11 +5,12 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, Request, Response
+from redis import Redis
 
 from app.clients.llm import LLMClient
 from app.clients.openai_client import OpenAILLMClient
 from app.core.config import Settings, get_settings
-from app.core.rate_limit import InMemoryRateLimiter, RateLimiter
+from app.core.rate_limit import InMemoryRateLimiter, RateLimiter, RedisRateLimiter
 from app.core.readiness import Check, check_data_file, check_database
 from app.db import create_db_engine, create_session_factory
 from app.exceptions import AINotConfiguredError, AuthNotConfiguredError, RateLimitExceededError
@@ -101,16 +102,34 @@ def get_drift_monitor() -> ModelDriftMonitor:
 
 
 @lru_cache
+def get_redis_client() -> Redis | None:
+    """One shared Redis connection pool, or None when APP_REDIS_URL is not set."""
+    url = get_settings().redis_url
+    if not url:
+        return None
+    # Short timeouts: a slow Redis must never make every request slow too.
+    return Redis.from_url(url, socket_connect_timeout=1.0, socket_timeout=1.0)
+
+
+def make_rate_limiter(scope: str, limit: int, window_seconds: float) -> RateLimiter:
+    """Redis when it is configured (shared by all API copies), otherwise in memory."""
+    client = get_redis_client()
+    if client is None:
+        return InMemoryRateLimiter(limit, window_seconds)
+    return RedisRateLimiter(client, limit, window_seconds, prefix=f"rl:{scope}")
+
+
+@lru_cache
 def get_client_rate_limiter() -> RateLimiter:
     s = get_settings()
-    return InMemoryRateLimiter(s.ai_rate_limit_requests, s.ai_rate_limit_window_seconds)
+    return make_rate_limiter("client", s.ai_rate_limit_requests, s.ai_rate_limit_window_seconds)
 
 
 @lru_cache
 def get_global_rate_limiter() -> RateLimiter:
     s = get_settings()
-    return InMemoryRateLimiter(
-        s.ai_global_rate_limit_requests, s.ai_global_rate_limit_window_seconds
+    return make_rate_limiter(
+        "global", s.ai_global_rate_limit_requests, s.ai_global_rate_limit_window_seconds
     )
 
 

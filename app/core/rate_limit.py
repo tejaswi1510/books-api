@@ -7,16 +7,26 @@ InMemoryRateLimiter uses a *sliding window log*: it remembers the timestamp of e
 recent request per key and allows a new one only if fewer than `limit` happened in
 the last `window_seconds`. It is accurate (no burst at window boundaries) and cheap
 for small limits. LIMITATION: state lives in this process only, so with several
-uvicorn workers/servers each one enforces its own limit. Use Redis for that case.
+uvicorn workers/servers each one enforces its own limit.
+
+RedisRateLimiter keeps the same sliding-window idea in Redis, which every copy of the
+API shares, so the limit holds no matter how many copies are running.
 """
 
+import logging
 import math
 import threading
 import time
+import uuid
 from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from redis import Redis
+from redis.exceptions import RedisError
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -72,3 +82,55 @@ class InMemoryRateLimiter(RateLimiter):
         stale = [k for k, q in self._hits.items() if not q or q[-1] <= cutoff]
         for k in stale:
             del self._hits[k]
+
+
+# The whole check runs INSIDE Redis as one step, so two API copies can never both
+# read "9 of 10 used" at the same moment and both let a request through.
+# Redis' own clock is used, so the copies cannot disagree about what time it is.
+_SLIDING_WINDOW_LUA = """
+local t = redis.call('TIME')
+local now_ms = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local window_ms = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, now_ms - window_ms)
+local count = redis.call('ZCARD', KEYS[1])
+if count >= limit then
+  local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+  return {0, count, tonumber(oldest[2]) + window_ms - now_ms}
+end
+redis.call('ZADD', KEYS[1], now_ms, ARGV[3])
+redis.call('PEXPIRE', KEYS[1], window_ms)
+return {1, count + 1, 0}
+"""
+
+
+class RedisRateLimiter(RateLimiter):
+    """Sliding-window limiter whose counters live in Redis (shared by every API copy).
+
+    If Redis cannot be reached we FAIL OPEN: the request is allowed and a warning is
+    logged. We chose availability over strictness, so a Redis outage does not take the
+    whole API down. (The OpenAI spend cap is the one place you might choose to fail
+    closed instead.)
+    """
+
+    def __init__(self, client: Redis, limit: int, window_seconds: float, prefix: str) -> None:
+        self._limit = limit
+        self._window_ms = int(window_seconds * 1000)
+        self._prefix = prefix
+        # Registering does not connect; the script is sent to Redis on first use.
+        self._script = client.register_script(_SLIDING_WINDOW_LUA)
+
+    def hit(self, key: str) -> RateLimitResult:
+        try:
+            raw = self._script(
+                keys=[f"{self._prefix}:{key}"],
+                args=[self._window_ms, self._limit, uuid.uuid4().hex],
+            )
+        except RedisError:
+            logger.warning("Redis unavailable; rate limiter failing open", exc_info=True)
+            return RateLimitResult(True, self._limit, self._limit, 0)
+
+        allowed, count, retry_ms = (int(x) for x in raw)
+        if not allowed:
+            return RateLimitResult(False, self._limit, 0, max(1, math.ceil(retry_ms / 1000)))
+        return RateLimitResult(True, self._limit, self._limit - count, 0)

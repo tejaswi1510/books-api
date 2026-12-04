@@ -1,5 +1,6 @@
 # One command starts the whole stack:  docker compose up --build
-# Three services: db (Postgres), migrate (builds the tables once), api (your FastAPI app).
+# Four services: db (Postgres), redis (shared counters), migrate (builds the tables once),
+# api (your FastAPI app).
 # They share a private network, so the api reaches Postgres by the NAME "db".
 
 services:
@@ -17,6 +18,17 @@ services:
       - "127.0.0.1:5434:5432"             # only for you to peek in with psql; not exposed to the network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U books -d books"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    # Rate-limit counters are throwaway, so no saving to disk. Not published to your Mac:
+    # only the other containers on the private network can reach it.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -40,11 +52,14 @@ services:
     environment:
       # Overrides the localhost URL in .env, because inside Docker the database is called "db".
       APP_DATABASE_URL: postgresql+psycopg://books:${POSTGRES_PASSWORD}@db:5432/books
+      APP_REDIS_URL: redis://redis:6379/0
     ports:
       - "8001:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully   # start only after the tables exist
+      redis:
+        condition: service_healthy
 
 volumes:
   pgdata:
