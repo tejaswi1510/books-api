@@ -8,6 +8,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -89,6 +90,24 @@ def create_app() -> FastAPI:
             status_code=exc.status_code,
             content={"error": {"code": exc.code, "message": exc.message}},
             headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # Same {"error": {"code", "message"}} shape as every other error, instead of
+        # FastAPI's default {"detail": [...]}. The submitted values are NOT echoed back.
+        problems = []
+        for err in exc.errors():
+            field = ".".join(
+                str(part) for part in err["loc"] if part not in ("body", "query", "path")
+            )
+            message = str(err["msg"]).removeprefix("Value error, ")
+            problems.append(f"{field}: {message}" if field else message)
+        return JSONResponse(
+            status_code=422,
+            content={"error": {"code": "validation_error", "message": "; ".join(problems)}},
         )
 
     app.include_router(health.router)

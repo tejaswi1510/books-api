@@ -55,6 +55,16 @@ def test_create_validation_error(client):
     assert resp.status_code == 422
 
 
+def test_validation_errors_use_the_standard_error_format(client):
+    resp = client.post(BASE, json={**NEW_BOOK, "price": -1, "title": ""})
+    error = resp.json()["error"]
+    assert resp.status_code == 422
+    assert error["code"] == "validation_error"
+    assert "price:" in error["message"]
+    assert "title:" in error["message"]
+    assert "detail" not in resp.json()
+
+
 def test_put_replaces_book(client):
     resp = client.put(f"{BASE}/1", json=NEW_BOOK)
     assert resp.status_code == 200
