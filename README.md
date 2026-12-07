@@ -85,6 +85,18 @@ All settings are environment variables with the `APP_` prefix, loaded from `.env
 
 See `.env.example` for the full list, including the rate-limit settings.
 
+### Front end (React + TypeScript)
+
+```bash
+docker compose up                 # the API, on http://localhost:8001
+cd frontend
+cp .env.example .env              # optional: VITE_API_URL (defaults to http://localhost:8001)
+npm install                       # Node 20.19+ or 22 recommended
+npm run dev                       # http://localhost:5173
+```
+
+Vite, React and TypeScript, with a **typed API client** (`src/api/client.ts`) that mirrors the API's schemas. Features: login with JWT (token kept in `sessionStorage`), search, sort and paging, add and edit books for any logged-in user, and delete for admins only. The UI hides actions a user cannot perform, but authorisation is always enforced by the API (`401` and `403`). Checks: `npm run lint` and `npm run build`.
+
 ### Using PostgreSQL
 
 ```bash
@@ -204,7 +216,8 @@ This is the order I am working through. Nothing below is claimed as done until i
 - [ ] Responsible-AI checks: a prompt-injection test suite and PII handling
 
 **Front end and testing**
-- [ ] Small React + TypeScript front end for the API (next)
+- [x] Small React + TypeScript front end: typed client, login, books list/search/add/edit/delete
+- [ ] Front end: AI chat panel, deploy to S3 + CloudFront
 - [ ] Playwright end-to-end tests and coverage reporting
 
 ---
