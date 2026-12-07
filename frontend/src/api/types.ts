@@ -51,6 +51,20 @@ export interface CurrentUser {
   authenticated_via: string // "jwt" or "api_key"
 }
 
+// POST /assistant/ask: your question goes in, an answer with its sources comes out.
+export type RefusalReason = 'out_of_scope' | 'ungrounded' | 'unsafe_output'
+
+export interface AskResponse {
+  answer: string
+  sources: number[] // ids of the books the answer is based on
+  refused: boolean // true when a guardrail or the model declined to answer
+  refusal_reason: RefusalReason | null
+  model: string
+  prompt_version: string
+  books_considered: number
+  catalogue_truncated: boolean
+}
+
 // Every error from the API looks like { error: { code, message } }.
 export interface ApiErrorBody {
   error: { code: string; message: string }
