@@ -64,3 +64,32 @@ jobs:
 
       - name: Tests (unit + Postgres integration, with coverage)
         run: pytest --cov=app
+
+  docker:
+    # Proves the Dockerfile and compose file still work, which the job above never touches.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t books-api .
+
+      - name: Validate the compose file
+        env:
+          POSTGRES_PASSWORD: ci-only-password  # not a real secret
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      - name: Start the image and check /health
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e APP_JWT_SECRET_KEY=ci-only-jwt-secret-not-real-0123456789abcdef \
+            books-api
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs api
+          exit 1

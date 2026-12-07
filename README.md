@@ -1,8 +1,10 @@
 # Books API
 
+[![CI](https://github.com/tejaswi1510/books-api/actions/workflows/ci.yml/badge.svg)](https://github.com/tejaswi1510/books-api/actions/workflows/ci.yml)
+
 A production-minded REST API built with **FastAPI**, with an **OpenAI-powered Q&A endpoint** that answers questions about a book catalogue. It started as a CRUD demo and is being built up, step by step, into a service that is secure, tested, observable and deployable. This README is honest about what is done today and what is planned next.
 
-**Stack:** Python · FastAPI · Pydantic · SQLAlchemy · PostgreSQL · Alembic · OpenAI API · Pytest
+**Stack:** Python · FastAPI · Pydantic · SQLAlchemy · PostgreSQL · Alembic · Redis · Docker · GitHub Actions · OpenAI API · Pytest
 
 ---
 
@@ -12,22 +14,44 @@ A production-minded REST API built with **FastAPI**, with an **OpenAI-powered Q&
 - CRUD with filtering, search, sorting and pagination (`/api/v1/books`)
 - Pydantic validation, consistent JSON error format, auto-generated OpenAPI docs (Swagger UI and ReDoc)
 - Storage switchable by configuration: a CSV file for quick local use, or **PostgreSQL** via SQLAlchemy with **Alembic migrations**
-- API-key authentication on write endpoints (`X-API-Key` header), fail-closed with constant-time key comparison
+- **Authentication:** JWT login (`/auth/login`, Argon2-hashed passwords) with `user` and `admin` roles (only admins can delete), plus API keys (`X-API-Key`) for service-to-service calls. Fail-closed, constant-time key comparison
+- **Safe by configuration:** environment profiles that refuse to start with unsafe settings (weak JWT secret, `*` CORS origin in production), explicit CORS origins, and security headers (HSTS in production only)
+- **Health checks:** `/health` (is the process alive) and `/ready` (can it reach Postgres and its data; `503` when it cannot)
+- **Fast queries:** filtering, sorting and paging run in SQL, with trigram (`pg_trgm`) and B-tree indexes and a tuned connection pool. See [docs/indexes.md](docs/indexes.md)
 - Request-ID middleware (`X-Request-ID`) and structured **JSON logging** option
 
 **AI assistant (`POST /api/v1/assistant/ask`)**
 - Sends the catalogue and the question to OpenAI and returns an answer grounded in the data, with the `sources` (book ids) it used, plus the `model` and `prompt_version`
 - **Input guardrails:** blocks obvious prompt-injection attempts and control characters before any model call
 - **Output guardrails:** the model must return JSON; answers that leak prompt text or key-like strings, are out of scope, or cite book ids that do not exist are replaced with a standard refusal
-- **Rate limiting:** per-client and global sliding-window limits, with `429` and `Retry-After`. Over-limit calls never reach OpenAI
+- **Rate limiting:** per-client and global sliding-window limits, with `429` and `Retry-After`. Over-limit calls never reach OpenAI. In memory for one process, or in **Redis** (atomic Lua script) so the limit holds across several API copies
 - **Drift monitoring and evals:** a golden-set evaluation script compares answers against a saved baseline, and a warning is logged if the serving model changes
 
 **Quality**
-- 60+ Pytest tests covering books, auth, the assistant, guardrails, rate limiting, request IDs and the eval runner. The tests use a **fake LLM**, so they never call OpenAI
+- 160+ Pytest tests at about 93% coverage, including integration tests against a real PostgreSQL. The AI tests use a **fake LLM**, so they never call OpenAI
+- **CI on every pull request** (GitHub Actions): ruff lint and format, mypy, pytest with a Postgres service, and a Docker image build
+- Pre-commit hooks (ruff, mypy, secret and `.env` guards) run before every commit
 
 ---
 
 ## Quick start
+
+### Option A: Docker (whole stack, one command)
+
+```bash
+git clone https://github.com/tejaswi1510/books-api.git
+cd books-api
+cp .env.example .env
+# add to .env:  POSTGRES_PASSWORD=<any long random string>
+#               APP_JWT_SECRET_KEY=<python -c "import secrets; print(secrets.token_urlsafe(48))">
+docker compose up --build
+docker compose exec api python -m scripts.seed_db       # load the 12 sample books
+docker compose exec api python -m scripts.create_user   # create a login (choose role admin)
+```
+
+This starts four services on a private network: **db** (PostgreSQL), **redis** (shared rate-limit counters), **migrate** (applies Alembic migrations, then exits) and **api**. Each service waits for the one it depends on to be healthy. The API is at http://localhost:8001/docs.
+
+### Option B: run it directly with Python
 
 ```bash
 git clone https://github.com/tejaswi1510/books-api.git
@@ -49,6 +73,10 @@ All settings are environment variables with the `APP_` prefix, loaded from `.env
 
 | Variable | Purpose |
 |---|---|
+| `APP_ENVIRONMENT` | `development`, `staging` or `production`. Production refuses unsafe settings |
+| `APP_JWT_SECRET_KEY` | Signs login tokens (at least 32 characters) |
+| `APP_CORS_ORIGINS` | Comma-separated browser origins allowed to call the API |
+| `APP_REDIS_URL` | Shared rate-limit counters. When empty, counts are kept in memory |
 | `APP_API_KEYS` | Comma-separated API keys for protected endpoints (several keys allow rotation) |
 | `APP_OPENAI_API_KEY` | Enables the AI assistant. Without it the rest of the API works and the assistant returns `503` |
 | `APP_OPENAI_MODEL` | Model name for the assistant |
@@ -72,18 +100,21 @@ python -m scripts.seed_db     # load the seed CSV once
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/health` | none | Liveness check |
+| GET | `/ready` | none | Readiness check (`503` if Postgres or data is unreachable) |
+| POST | `/api/v1/auth/login` | none | Log in, get a JWT |
+| GET | `/api/v1/auth/me` | token | Who am I |
 | GET | `/api/v1/books` | none | List (filter, search, sort, paginate) |
 | GET | `/api/v1/books/{id}` | none | Get one |
-| POST | `/api/v1/books` | API key | Create (`201` + `Location` header) |
-| PUT | `/api/v1/books/{id}` | API key | Full replace |
-| PATCH | `/api/v1/books/{id}` | API key | Partial update |
-| DELETE | `/api/v1/books/{id}` | API key | Delete (`204`) |
-| POST | `/api/v1/assistant/ask` | API key + rate limit | Ask the AI about the catalogue |
+| POST | `/api/v1/books` | token or API key | Create (`201` + `Location` header) |
+| PUT | `/api/v1/books/{id}` | token or API key | Full replace |
+| PATCH | `/api/v1/books/{id}` | token or API key | Partial update |
+| DELETE | `/api/v1/books/{id}` | admin | Delete (`204`) |
+| POST | `/api/v1/assistant/ask` | token or API key + rate limit | Ask the AI about the catalogue |
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/assistant/ask \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: YOUR_KEY" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{"question": "Which in-stock science fiction books cost less than $12?"}'
 ```
 
@@ -116,6 +147,9 @@ app/
   guardrails/          input and output rails for the AI endpoint
   evals/               golden-set evaluation logic
 migrations/            Alembic migrations
+docs/                  design notes (indexes)
+Dockerfile, docker-compose.yml
+.github/workflows/    CI
 evals/                 golden questions, fixture catalogue, baseline
 scripts/               seed_db.py, run_evals.py
 tests/                 Pytest suite (fake LLM)
@@ -126,7 +160,9 @@ tests/                 Pytest suite (fake LLM)
 - **LLM behind an interface**, so the tests use a fake model and never spend money or depend on the network, and another provider can be added without touching the services.
 - **Guardrails on both sides of the model**, because model output is untrusted until it is checked against the data.
 - **Auth fails closed**: with no keys configured, protected endpoints stay shut.
-- **Known limitation:** rate-limit state is in memory, per process. It moves to Redis in the roadmap below.
+- **Rate limiter behind an interface**, so counting moved from memory to Redis without touching the endpoints. If Redis is unreachable it **fails open** (allows the request and logs a warning), a deliberate availability-over-strictness choice.
+- **Liveness and readiness are separate**: a database outage makes `/ready` fail (so a load balancer stops sending traffic) without making `/health` fail (so the container is not killed for something a restart cannot fix).
+- **Indexes only where a query needs them.** Low-variety columns such as `genre` and `in_stock` are deliberately not indexed. See [docs/indexes.md](docs/indexes.md).
 
 ---
 
@@ -134,15 +170,18 @@ tests/                 Pytest suite (fake LLM)
 
 This is the order I am working through. Nothing below is claimed as done until it has a checked box.
 
-**Phase 1: Harden**
-- [ ] JWT authentication (alongside or replacing API keys)
-- [ ] Environment-based config profiles and CORS
-- [ ] Tests running in CI on every push (GitHub Actions), with a status badge
+**Phase 1: Harden** (done)
+- [x] JWT authentication with roles, alongside API keys
+- [x] Environment-based config profiles, CORS and security headers
+- [x] Health and readiness checks
+- [x] Lint, type checks and pre-commit hooks; integration tests against real PostgreSQL
+- [x] SQL-side filtering, indexes and connection pooling
+- [x] Tests running in CI on every pull request (GitHub Actions), with a status badge
 
-**Phase 2: Containerise**
-- [ ] Dockerfile
-- [ ] docker-compose: API + PostgreSQL + Redis
-- [ ] Redis-backed rate limiter, so limits hold across several workers
+**Phase 2: Containerise** (done)
+- [x] Dockerfile (non-root user, healthcheck, cached dependency layer)
+- [x] docker-compose: API + PostgreSQL + Redis, with health-gated start order
+- [x] Redis-backed rate limiter, so limits hold across several workers
 
 **Phase 3: Deploy on AWS**
 - [ ] Image in ECR, container running on ECS
@@ -165,7 +204,7 @@ This is the order I am working through. Nothing below is claimed as done until i
 - [ ] Responsible-AI checks: a prompt-injection test suite and PII handling
 
 **Front end and testing**
-- [ ] Small React + TypeScript front end for the API
+- [ ] Small React + TypeScript front end for the API (next)
 - [ ] Playwright end-to-end tests and coverage reporting
 
 ---
