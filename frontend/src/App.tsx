@@ -3,6 +3,7 @@ import { deleteBook, listBooks } from './api/client'
 import { describeError } from './api/describeError'
 import type { Book, SortField, SortOrder } from './api/types'
 import { useAuth } from './auth/useAuth'
+import AskPanel from './components/AskPanel'
 import BookForm from './components/BookForm'
 import LoginForm from './components/LoginForm'
 
@@ -110,6 +111,8 @@ export default function App() {
       ) : (
         <LoginForm />
       )}
+
+      {isLoggedIn && <AskPanel />}
 
       {formOpen && isLoggedIn && (
         <BookForm

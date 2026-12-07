@@ -3,6 +3,7 @@
 
 import type {
   ApiErrorBody,
+  AskResponse,
   Book,
   BookCreate,
   BookList,
@@ -82,6 +83,13 @@ export async function login(username: string, password: string): Promise<Token> 
 
 export function getMe(): Promise<CurrentUser> {
   return request<CurrentUser>('/auth/me')
+}
+
+// ---- AI assistant ----
+
+// Needs a login. The API's rate limiter (and its Retry-After message) applies here.
+export function askAssistant(question: string): Promise<AskResponse> {
+  return request<AskResponse>('/assistant/ask', { method: 'POST', ...jsonBody({ question }) })
 }
 
 // ---- books ----
