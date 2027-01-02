@@ -11,6 +11,7 @@ const REFUSAL_TEXT: Record<RefusalReason, string> = {
   out_of_scope: 'This question is not about the book catalogue.',
   ungrounded: 'The answer could not be backed by the catalogue data.',
   unsafe_output: 'The answer was blocked by a safety check.',
+  step_limit: 'The assistant ran out of steps before it could answer.',
 }
 
 // A chat box for POST /assistant/ask (Postman: body {"question": "..."}).

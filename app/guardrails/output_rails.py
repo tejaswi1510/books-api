@@ -23,6 +23,7 @@ REFUSAL_MESSAGES = {
     "out_of_scope": "I can only answer questions about the book catalogue.",
     "ungrounded": "I couldn't produce a reliable answer from the catalogue data. Please try rephrasing your question.",
     "unsafe_output": "I couldn't produce a safe answer to that question. Please try rephrasing it.",
+    "step_limit": "I couldn't finish working that out within my step limit. Please try a simpler question.",
 }
 
 _LEAK_PATTERNS = [

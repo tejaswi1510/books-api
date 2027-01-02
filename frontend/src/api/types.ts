@@ -52,7 +52,7 @@ export interface CurrentUser {
 }
 
 // POST /assistant/ask: your question goes in, an answer with its sources comes out.
-export type RefusalReason = 'out_of_scope' | 'ungrounded' | 'unsafe_output'
+export type RefusalReason = 'out_of_scope' | 'ungrounded' | 'unsafe_output' | 'step_limit'
 
 export interface AskResponse {
   answer: string

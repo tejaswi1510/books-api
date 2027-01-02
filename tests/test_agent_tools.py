@@ -82,3 +82,12 @@ def test_unknown_tool_is_refused_and_nothing_is_deleted(tools):
     result = run(tools, "delete_book", {"book_id": 1})
     assert result["error"] == "Unknown tool 'delete_book'."
     assert run(tools, "get_book", {"book_id": 1})["book"]["title"] == "1984"
+
+
+def test_tools_remember_which_book_ids_they_returned(tools):
+    assert tools.seen_book_ids == set()
+    tools.run("get_book", '{"book_id": 3}')
+    tools.run("get_book", '{"book_id": 9999}')  # not found: must not be remembered
+    assert tools.seen_book_ids == {3}
+    tools.run("search_books", '{"search": "Dune"}')
+    assert 3 in tools.seen_book_ids

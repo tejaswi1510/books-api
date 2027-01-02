@@ -91,6 +91,8 @@ class AgentTools:
 
     def __init__(self, book_service: BookService) -> None:
         self._books = book_service
+        # Every book id a tool has shown the model. The final answer may cite only these.
+        self.seen_book_ids: set[int] = set()
         # Allow-list: only names in this dict can ever run.
         self._handlers: dict[str, tuple[type[BaseModel], Callable[[Any], str]]] = {
             "search_books": (SearchBooksArgs, self._search_books),
@@ -125,6 +127,7 @@ class AgentTools:
             limit=args.limit,
             offset=0,
         )
+        self.seen_book_ids.update(b.id for b in page.items)
         return _result({"total": page.total, "books": [_book_to_dict(b) for b in page.items]})
 
     def _get_book(self, args: GetBookArgs) -> str:
@@ -132,4 +135,5 @@ class AgentTools:
             book = self._books.get_book(args.book_id)
         except BookNotFoundError:
             return _error(f"No book with id {args.book_id}.")
+        self.seen_book_ids.add(book.id)
         return _result({"book": _book_to_dict(book)})
