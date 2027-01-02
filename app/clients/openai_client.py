@@ -41,10 +41,20 @@ def _translated_errors() -> Iterator[None]:
 
 
 class OpenAILLMClient(LLMClient):
-    def __init__(self, api_key: str, model: str, timeout_seconds: float, max_retries: int) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout_seconds: float,
+        max_retries: int,
+        reasoning_effort: str | None = None,
+    ) -> None:
         # The SDK handles connection pooling and retries (with backoff) for us.
         self._client = OpenAI(api_key=api_key, timeout=timeout_seconds, max_retries=max_retries)
         self._model = model
+        # Sent only on tool-calling requests (chat). Some models refuse tools unless
+        # reasoning is switched off ("none"). None = do not send the setting at all.
+        self._reasoning_effort = reasoning_effort
 
     def complete(self, system_prompt: str, user_message: str) -> LLMResult:
         with _translated_errors():
@@ -67,11 +77,16 @@ class OpenAILLMClient(LLMClient):
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatTurn:
         """One round of a tool-using conversation: send the messages and the tool
         definitions, get back either a final answer or tool calls."""
+        extra: dict[str, Any] = {}
+        if self._reasoning_effort:
+            extra["reasoning_effort"] = self._reasoning_effort
+
         with _translated_errors():
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=cast(Any, messages),
                 tools=cast(Any, tools),
+                **extra,
             )
 
         if not response.choices:

@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-6-luna"
     openai_timeout_seconds: float = 30.0
     openai_max_retries: int = 2
+    # Used only for the agent (tool calling). This model family rejects tools unless
+    # reasoning is "none". Set to an empty value to stop sending it.
+    openai_reasoning_effort: str | None = "none"
     # Upper bound on catalogue rows sent to the model as context (cost/latency guard).
     ai_max_books_in_context: int = 200
 
