@@ -80,10 +80,14 @@ def get_book_service(
 
 @lru_cache
 def _build_openai_client(
-    api_key: str, model: str, timeout_seconds: float, max_retries: int
+    api_key: str,
+    model: str,
+    timeout_seconds: float,
+    max_retries: int,
+    reasoning_effort: str | None,
 ) -> LLMClient:
     # Cached so the underlying HTTP connection pool is reused across requests.
-    return OpenAILLMClient(api_key, model, timeout_seconds, max_retries)
+    return OpenAILLMClient(api_key, model, timeout_seconds, max_retries, reasoning_effort)
 
 
 def get_llm_client(settings: Annotated[Settings, Depends(get_settings)]) -> LLMClient:
@@ -92,7 +96,11 @@ def get_llm_client(settings: Annotated[Settings, Depends(get_settings)]) -> LLMC
     if not key:
         raise AINotConfiguredError()
     return _build_openai_client(
-        key, settings.openai_model, settings.openai_timeout_seconds, settings.openai_max_retries
+        key,
+        settings.openai_model,
+        settings.openai_timeout_seconds,
+        settings.openai_max_retries,
+        settings.openai_reasoning_effort or None,
     )
 
 

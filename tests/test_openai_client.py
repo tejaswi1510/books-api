@@ -119,3 +119,25 @@ def test_sdk_errors_become_our_own_errors_for_chat_and_complete(sdk_error, ours)
 def test_complete_still_works_after_the_refactor():
     result = make_client(StandIn(reply(content="  hi  "))).complete("system", "question")
     assert (result.text, result.model) == ("hi", "fake-1")
+
+
+def test_chat_sends_reasoning_effort_when_configured():
+    stand_in = StandIn(reply(content="Hello"))
+    client = make_client(stand_in)
+    client._reasoning_effort = "none"
+    client.chat([], TOOLS)
+    assert stand_in.sent["reasoning_effort"] == "none"
+
+
+def test_chat_leaves_reasoning_effort_out_when_not_configured():
+    stand_in = StandIn(reply(content="Hello"))
+    make_client(stand_in).chat([], TOOLS)
+    assert "reasoning_effort" not in stand_in.sent
+
+
+def test_complete_never_sends_reasoning_effort():
+    stand_in = StandIn(reply(content="hi"))
+    client = make_client(stand_in)
+    client._reasoning_effort = "none"
+    client.complete("system", "question")
+    assert "reasoning_effort" not in stand_in.sent
