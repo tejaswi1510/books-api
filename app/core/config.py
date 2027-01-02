@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     # Upper bound on catalogue rows sent to the model as context (cost/latency guard).
     ai_max_books_in_context: int = 200
 
+    # Agent (POST /assistant/agent): the most times the model may be called per question.
+    agent_max_steps: int = Field(default=5, ge=1, le=10)
+
     # --- AI guardrails / rate limiting ---
     ai_max_answer_chars: int = 2000
     # Per-client limit (keyed by IP address) on POST /assistant/ask

@@ -23,3 +23,35 @@ class FakeLLM(LLMClient):
         if self.error:
             raise self.error
         return LLMResult(text=self.reply, model="fake-model")
+
+
+# ---- agent test doubles ------------------------------------------------------
+def final_answer(text: str):
+    """The model's last turn: plain text, no tool request."""
+    from app.clients.llm import ChatTurn
+
+    return ChatTurn(text, (), "fake-model", {"role": "assistant", "content": text})
+
+
+def wants_tool(call_id: str, name: str, **arguments):
+    """A model turn that asks our code to run one tool."""
+    from app.clients.llm import ChatTurn, ToolCall
+
+    call = ToolCall(call_id, name, json.dumps(arguments))
+    return ChatTurn(None, (call,), "fake-model", {"role": "assistant", "content": None})
+
+
+class ScriptedLLM(LLMClient):
+    """Plays back a fixed list of model turns; repeats the last one if asked for more."""
+
+    def __init__(self, *turns):
+        self._turns = list(turns)
+        self.sent: list[list[dict]] = []
+
+    def complete(self, system_prompt: str, user_message: str):  # pragma: no cover
+        raise NotImplementedError
+
+    def chat(self, messages, tools):
+        self.sent.append([dict(m) for m in messages])
+        index = min(len(self.sent) - 1, len(self._turns) - 1)
+        return self._turns[index]

@@ -18,6 +18,7 @@ from app.repositories.base import BookRepository
 from app.repositories.csv_book_repository import CsvBookRepository
 from app.repositories.sql_book_repository import SqlBookRepository
 from app.repositories.user_repository import UserRepository
+from app.services.agent_service import AgentService
 from app.services.assistant_service import AssistantService
 from app.services.auth_service import AuthService
 from app.services.book_service import BookService
@@ -178,5 +179,21 @@ def get_assistant_service(
     )
 
 
+def get_agent_service(
+    books: Annotated[BookService, Depends(get_book_service)],
+    llm: Annotated[LLMClient, Depends(get_llm_client)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    drift_monitor: Annotated[ModelDriftMonitor, Depends(get_drift_monitor)],
+) -> AgentService:
+    return AgentService(
+        books,
+        llm,
+        settings.agent_max_steps,
+        settings.ai_max_answer_chars,
+        drift_monitor,
+    )
+
+
 BookServiceDep = Annotated[BookService, Depends(get_book_service)]
 AssistantServiceDep = Annotated[AssistantService, Depends(get_assistant_service)]
+AgentServiceDep = Annotated[AgentService, Depends(get_agent_service)]
